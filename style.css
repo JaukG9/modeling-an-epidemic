@@ -1,0 +1,15 @@
+*{
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+.control-slider{
+  display: flex;
+}
+
+#model{
+  width: 100%;
+  max-width: 600px;
+  max-height: 300px;
+}
