@@ -13,27 +13,45 @@
     
         <section id="controls">
             <div class="control-slider">
-                <label for="dt">Time Increment</label>
+                <label for="dt_slider">Time Increment</label>
                 <input type="range" min="0.01" max="1" step="0.01" value="0.1" class="slider" id="dt_slider">
                 <p>dt: <span class="val">0.1</span></p>
             </div>
 
             <div class="control-slider">
-                <label for="k">Infection Rate</label>
+                <label for="k_slider">Infection Rate</label>
                 <input type="range" min="0" max="1" step="0.01" value="0.5" class="slider" id="k_slider">
                 <p>k: <span class="val">0.5</span></p>
             </div>
 
             <div class="control-slider">
-                <label for="b">Recovery Rate</label>
+                <label for="b_slider">Recovery Rate</label>
                 <input type="range" min="0" max="1" step="0.01" value="0.2" class="slider" id="b_slider">
                 <p>b: <span class="val">0.2</span></p>
             </div>
 
             <div class="control-slider">
-                <label for="n">Initial Percent Susceptible</label>
+                <label for="n_slider">Initial Percent Susceptible</label>
                 <input type="range" min="0" max="1" step="0.01" value="0.99" class="slider" id="n_slider">
                 <p>n: <span class="val">0.99</span></p>
+            </div>
+
+            <div class="control-slider">
+                <div class="activate-processes">
+                    <input type="checkbox" id="death_active">
+                    <label for="d_slider">Rate of Death</label>
+                </div>
+                <input type="range" min="0" max="1" step="0.01" value="0" class="slider" id="d_slider">
+                <p>d: <span class="val">0</span></p>
+            </div>
+
+            <div class="control-slider">
+                <div class="activate-processes">
+                    <input type="checkbox" id="reinfection_active">
+                    <label for="d_slider">Rate of Reinfection</label>
+                </div>
+                <input type="range" min="0" max="1" step="0.01" value="0" class="slider" id="r_slider">
+                <p>r: <span class="val">0</span></p>
             </div>
         </section>
 
