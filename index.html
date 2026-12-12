@@ -10,7 +10,7 @@
 <body>
     <main class="dashboard">
         <h1>Modeling an Epidemic</h1>
-    
+
         <section id="controls">
             <div class="control-slider">
                 <label for="dt_slider">Time Increment</label>
@@ -55,11 +55,15 @@
             </div>
         </section>
 
-        <section id="canvas">
+        <section class="canvas">
             <canvas id="model"></canvas>
         </section>
+
+        <section class="canvas">
+            <canvas id="simulation" width="1920" height="1080"></canvas>
+        </section>
     </main>
-    
+
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="script.js"></script>
 </body>

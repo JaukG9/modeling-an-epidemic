@@ -22,7 +22,7 @@ h1{
     display: grid;
     grid-template-columns: 1fr 1fr 1fr;
     grid-template-rows: auto auto;
-    
+
     grid-gap: 10px;
     grid-auto-flow: column;
 }
@@ -88,7 +88,7 @@ h1{
     transform: scale(1.15);
 }
 
-.slider::-moz-range-thumb {
+.slider::-moz-range-thumb{
     width: 18px;
     height: 18px;
     border-radius: 50%;
@@ -100,11 +100,11 @@ h1{
     transition: transform 0.15s;
 }
 
-.slider:hover::-moz-range-thumb {
+.slider:hover::-moz-range-thumb{
     transform: scale(1.2);
 }
 
-#canvas{
+.canvas{
     width: 100%;
     max-width: 900px;
     margin: 30px auto 0;
@@ -117,6 +117,13 @@ h1{
 
 #model{
     width: 100%;
+}
+
+#simulation{
+    display: block;
+    width: 100%;
+    height: 100%;
+    border: 1px solid black;
 }
 
 /* account for small screen sizes */
