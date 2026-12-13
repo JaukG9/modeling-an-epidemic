@@ -1,3 +1,4 @@
+// define all sliders and checkboxes
 const sliders = document.querySelectorAll('input[type="range"]');
 const checkboxes = document.querySelectorAll(".activate-processes input[type='checkbox']");
 
@@ -8,23 +9,25 @@ const n_slider = document.getElementById('n_slider');
 const d_slider = document.getElementById('d_slider');
 const r_slider = document.getElementById('r_slider');
 
+// get values for graph
 let dt = Number(dt_slider.value);
 let k = Number(k_slider.value);
 let b = Number(b_slider.value);
 let n = Number(n_slider.value);
 let d = Number(d_slider.value);
 let r = Number(r_slider.value);
+let death_active = false;
+let reinfection_active = false;
 
+// points for the lines
 let time = [];
 let susceptible = [];
 let infected = [];
 let recovered = [];
 let dead = [];
 
-let death_active = false;
-let reinfection_active = false;
-
-function run_simulation(){
+// create the graph
+function model_sir(){
     time = [0];
     susceptible = [n];
     infected = [1 - n];
@@ -50,6 +53,7 @@ function run_simulation(){
     draw_graph();
 }
 
+// create the model object
 const model_ctx = document.getElementById('model');
 const model = new Chart(model_ctx, {
     type: 'line',
@@ -96,6 +100,7 @@ const model = new Chart(model_ctx, {
     }
 });
 
+// draw the graph
 function draw_graph(){
     model.data.labels = time;
     model.data.datasets[0].data = susceptible;
@@ -107,6 +112,7 @@ function draw_graph(){
     model.update();
 }
 
+// update values when sliders change
 sliders.forEach((slider) => {
     slider.addEventListener('input', (event) => {
         const val = event.target.closest('.control-slider').querySelector('.val');
@@ -123,6 +129,7 @@ sliders.forEach((slider) => {
     });
 });
 
+// update values when checkboxes change
 checkboxes.forEach((checkbox) => {
     checkbox.addEventListener('input', (event) => {
         if(checkbox?.id === 'death_active'){
@@ -135,67 +142,105 @@ checkboxes.forEach((checkbox) => {
     });
 });
 
-run_simulation();
+// run the SIR model
+model_sir();
 
 
-// simulation
+// create the simulation canvas
 const sim_canvas = document.getElementById('simulation');
 const ctx = sim_canvas.getContext('2d');
 
+// define the dot object (for use in simulation)
 class Dot{
-    constructor(x, y, status){
+    // construct the dot object
+    constructor(id, x, y, vx, vy, status){
+        this.id = id;
+
         this.x = x;
         this.y = y;
         this.radius = 20;
         this.color = 'green';
         this.status = status;
 
-        this.vx = 5;
-        this.vy = 5;
+        this.vx = vx;
+        this.vy = vy;
     }
 
-    handleMovement(){
-        this.x += this.vx;
-        this.y += this.vy;
+    // move the dot object
+    handleMovement(timeScale){
+        // move based on velocity
+        this.x += this.vx * timeScale;
+        this.y += this.vy * timeScale;
 
-        if(this.x + this.radius + this.vx > sim_canvas.width){
+        // bound to the canvas borders
+        if(this.x + this.radius > sim_canvas.width){
             this.vx = -Math.abs(this.vx);
-        }else if(this.x - this.radius + this.vx < 0){
+        }else if(this.x - this.radius < 0){
             this.vx = Math.abs(this.vx);
         }
 
-        if(this.y + this.radius + this.vy > sim_canvas.height){
+        if(this.y + this.radius > sim_canvas.height){
             this.vy = -Math.abs(this.vy);
-        }else if(this.y - this.radius + this.vy < 0){
+        }else if(this.y - this.radius < 0){
             this.vy = Math.abs(this.vy);
         }
 
-        this.vx += (Math.random() * 2 - 1) / 3;
-        this.vy += (Math.random() * 2 - 1) / 3;
+        // change velocities randomly, smoothly and bound
+        this.vx += (Math.random() * 2 - 1) / 3 * timeScale;
+        this.vy += (Math.random() * 2 - 1) / 3 * timeScale;
 
-        this.vx = Math.max(-30, this.vx);
-        this.vx = Math.min(30, this.vx);
-        this.vy = Math.max(-30, this.vy);
-        this.vy = Math.min(30, this.vy);
+        this.vx = Math.max(-10, Math.min(10, this.vx));
+        this.vy = Math.max(-10, Math.min(10, this.vy));
     }
 
+    // handle collisions with other dot objects
     handleCollisions(other){
+        // get distance in both axes
         let dx = this.x - other.x;
         let dy = this.y - other.y;
         let size = this.radius + other.radius;
 
-        if(dx * dx + dy * dy < size * size){
-            this.vx = -other.vx;
-            this.vy = -other.vy;
+        if(dx * dx + dy * dy >= size * size) return;
 
-            if(this.status === 'susceptible' && other.status === 'infected' && Math.random() <= k){
-                this.status = 'infected';
-            }
+        // get normalized vectors & overlap to move dots away
+        let distance = Math.sqrt(dx * dx + dy * dy);
+        let nx, ny;
+
+        if(distance === 0){
+            nx = 1;
+            ny = 0;
+        }else{
+            nx = dx / distance;
+            ny = dy / distance;
+        }
+
+        let overlap = size - distance;
+
+        this.x += nx * overlap / 2;
+        other.x -= nx * overlap / 2;
+
+        this.y += ny * overlap / 2;
+        other.y -= ny * overlap / 2;
+
+        // get the new velocities
+        let vel_x = this.vx;
+        let vel_y = this.vy;
+        this.vx = other.vx;
+        this.vy = other.vy;
+        other.vx = vel_x;
+        other.vy = vel_y;
+
+        // pass infection
+        if((this.status === 'susceptible' && other.status === 'infected') || (this.status === 'infected' && other.status === 'susceptible') && Math.random() > k){
+            this.status = 'infected';
+            other.status = 'infected';
         }
     }
 
-    update(){
-        this.handleMovement();
+    // actually update the object
+    update(dt){
+        const timeScale = dt / (1000 / 60);
+        this.handleMovement(timeScale);
 
         for(let i = 0; i < dots.length; i++){
             if(dots[i] != this){
@@ -207,7 +252,7 @@ class Dot{
             this.color = 'green';
         }else if(this.status === 'infected'){
             this.color = 'red';
-            if(Math.random() <= b * 0.01){
+            if(Math.random() < 1 - Math.pow(1 - b * 0.01, timeScale)){
                 this.status = 'recovered';
             }
         }else if(this.status === 'recovered'){
@@ -215,6 +260,7 @@ class Dot{
         }
     }
 
+    // draw the object on the canvas
     draw(ctx){
         ctx.beginPath();
         ctx.arc(this.x, this.y, this.radius, 0, 2 * Math.PI);
@@ -224,25 +270,38 @@ class Dot{
     }
 }
 
+// create dots for use in simulation
 const dots = [];
 const count = 15;
 for(let i = 0; i < count; i++){
     let x = Math.random() * (sim_canvas.width - 100) + 50;
     let y = Math.random() * (sim_canvas.height - 75) + 37.5;
+    let vx = Math.random() * 10 - 5;
+    let vy = Math.random() * 10 - 5;
+
     let status = 'susceptible';
-    if(Math.random() > 0.9){
+    if(Math.random() > n){
         status = 'infected';
     }
 
-    dots.push(new Dot(x, y, status));
+    dots.push(new Dot(i, x, y, vx, vy, status));
 }
 
-function animate(){
+// animate the simulation
+let lastTime = 0;
+function animate(timeStamp){
+    // deltaTime for normalization across refresh rates
+    const deltaTime = timeStamp - lastTime;
+    lastTime = timeStamp;
+
+    // draw & update loop
     ctx.clearRect(0, 0, sim_canvas.width, sim_canvas.height);
+
     for(let i = 0; i < dots.length; i++){
-        dots[i].update();
+        dots[i].update(deltaTime);
         dots[i].draw(ctx);
     }
+
     requestAnimationFrame(animate);
 }
-animate();
+animate(0);
