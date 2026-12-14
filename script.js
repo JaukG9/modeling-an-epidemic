@@ -149,6 +149,7 @@ model_sir();
 // create the simulation canvas
 const sim_canvas = document.getElementById('simulation');
 const ctx = sim_canvas.getContext('2d');
+let moving_sim = false;
 
 // define the dot object (for use in simulation)
 class Dot{
@@ -162,12 +163,27 @@ class Dot{
         this.color = 'green';
         this.status = status;
 
+        this.posX = x;
+        this.posY = y;
+        this.timer = 0;
+
         this.vx = vx;
         this.vy = vy;
     }
 
     // move the dot object
     handleMovement(timeScale){
+        if(!moving_sim){
+            if(this.timer > 4){
+                this.x = this.posX + (Math.random() * this.radius / 2 - this.radius / 4) * .3;
+                this.y = this.posY + (Math.random() * this.radius / 2 - this.radius / 4) * .3;
+                this.timer = 0;
+            }
+
+            this.timer += timeScale;
+            return;
+        }
+
         // move based on velocity
         this.x += this.vx * timeScale;
         this.y += this.vy * timeScale;
@@ -237,31 +253,73 @@ class Dot{
         }
     }
 
+    // handle status changes for dots
+    handleStatus(timeScale){
+        if(moving_sim){
+            for(let i = 0; i < dots.length; i++){
+                if(dots[i] != this){
+                    this.handleCollisions(dots[i]);
+                }
+            }
+
+            if(this.status === 'susceptible'){
+                this.color = 'green';
+            }else if(this.status === 'infected'){
+                this.color = 'red';
+                if(Math.random() < 1 - Math.pow(1 - b * 0.01, timeScale)){
+                    this.status = 'recovered';
+                }
+            }else if(this.status === 'recovered'){
+                this.color = 'blue';
+            }
+        }else{
+            let spreadTime = timeScale / 100;
+
+            if(this.status === 'infected'){
+                const row = Math.floor(this.id / num);
+                const col = this.id % num;
+
+                const neighbors = [
+                    row > 0 ? this.id - num : -1,
+                    row < num - 1 ? this.id + num : -1,
+                    col > 0 ? this.id - 1 : -1,
+                    col < num - 1 ? this.id + 1 : -1
+                ].filter(id => id !== -1);
+
+                for(const id of neighbors){
+                    if(dots[id].status === 'susceptible' && Math.random() < 1 - Math.pow(1 - k, spreadTime)){
+                        dots[id].status = 'infected';
+                    }
+                }
+
+                if(Math.random() < 1 - Math.pow(1 - b, spreadTime)){
+                    this.status = 'recovered';
+                }
+            }
+
+            if(this.status === 'susceptible'){
+                this.color = 'green';
+            }else if(this.status === 'infected'){
+                this.color = 'red';
+            }else if(this.status === 'recovered'){
+                this.color = 'blue';
+            }
+        }
+    }
+
     // actually update the object
     update(dt){
+        if(this.status === 'hidden') return;
+
         const timeScale = dt / (1000 / 60);
         this.handleMovement(timeScale);
-
-        for(let i = 0; i < dots.length; i++){
-            if(dots[i] != this){
-                this.handleCollisions(dots[i]);
-            }
-        }
-
-        if(this.status === 'susceptible'){
-            this.color = 'green';
-        }else if(this.status === 'infected'){
-            this.color = 'red';
-            if(Math.random() < 1 - Math.pow(1 - b * 0.01, timeScale)){
-                this.status = 'recovered';
-            }
-        }else if(this.status === 'recovered'){
-            this.color = 'blue';
-        }
+        this.handleStatus(timeScale);
     }
 
     // draw the object on the canvas
     draw(ctx){
+        if(this.status === 'hidden') return;
+
         ctx.beginPath();
         ctx.arc(this.x, this.y, this.radius, 0, 2 * Math.PI);
         ctx.stroke();
@@ -271,20 +329,37 @@ class Dot{
 }
 
 // create dots for use in simulation
-const dots = [];
-const count = 15;
+let dots = [];
+let count = 400;
+let num = Math.floor(Math.sqrt(count));
 for(let i = 0; i < count; i++){
-    let x = Math.random() * (sim_canvas.width - 100) + 50;
-    let y = Math.random() * (sim_canvas.height - 75) + 37.5;
-    let vx = Math.random() * 10 - 5;
-    let vy = Math.random() * 10 - 5;
+    if(moving_sim){
+        let x = Math.random() * (sim_canvas.width - 100) + 50;
+        let y = Math.random() * (sim_canvas.height - 100) + 50;
+        let vx = Math.random() * 10 - 5;
+        let vy = Math.random() * 10 - 5;
 
-    let status = 'susceptible';
-    if(Math.random() > n){
-        status = 'infected';
+        let status = 'susceptible';
+        if(Math.random() > n){
+            status = 'infected';
+        }
+
+        dots.push(new Dot(i, x, y, vx, vy, status));
+    }else{
+        let spacing = sim_canvas.width / num;
+
+        let x = (i % num) * spacing + spacing / 2;
+        let y = Math.floor(i / num) * spacing + spacing / 2;
+
+        let status = 'susceptible';
+        if(Math.random() > n){
+            status = 'infected';
+        }else if(Math.random() > .85){
+            status = 'hidden';
+        };
+
+        dots.push(new Dot(i, x, y, 0, 0, status));
     }
-
-    dots.push(new Dot(i, x, y, vx, vy, status));
 }
 
 // animate the simulation
