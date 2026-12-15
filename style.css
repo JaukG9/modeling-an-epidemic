@@ -126,6 +126,18 @@ h1{
     border: 1px solid black;
 }
 
+.sim_button{
+    display: float;
+    margin-bottom: 10px;
+    margin-right: 2px;
+    padding: 4px;
+    border-radius: 7px;
+}
+
+.sim_button:hover{
+    background-color: lightgray;
+}
+
 /* account for small screen sizes */
 @media (max-width: 600px){
     body{

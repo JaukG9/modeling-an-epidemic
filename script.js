@@ -9,6 +9,11 @@ const n_slider = document.getElementById('n_slider');
 const d_slider = document.getElementById('d_slider');
 const r_slider = document.getElementById('r_slider');
 
+const reset_button = document.getElementById('reset');
+const step_button = document.getElementById('step');
+const run_button = document.getElementById('run');
+const pause_button = document.getElementById('pause');
+
 // get values for graph
 let dt = Number(dt_slider.value);
 let k = Number(k_slider.value);
@@ -112,7 +117,7 @@ function draw_graph(){
     model.update();
 }
 
-// update values when sliders change
+// event listeners for sliders & checkboxes
 sliders.forEach((slider) => {
     slider.addEventListener('input', (event) => {
         const val = event.target.closest('.control-slider').querySelector('.val');
@@ -129,7 +134,6 @@ sliders.forEach((slider) => {
     });
 });
 
-// update values when checkboxes change
 checkboxes.forEach((checkbox) => {
     checkbox.addEventListener('input', (event) => {
         if(checkbox?.id === 'death_active'){
@@ -142,6 +146,33 @@ checkboxes.forEach((checkbox) => {
     });
 });
 
+reset_button.addEventListener('click', () => {
+    dots = [];
+    createDots();
+    running = false;
+    animate();
+});
+
+step_button.addEventListener('click', () => {
+    running = false;
+
+    ctx.clearRect(0, 0, sim_canvas.width, sim_canvas.height);
+
+    for(let i = 0; i < dots.length; i++){
+        dots[i].update(1000 / 60 * 50);
+        dots[i].draw(ctx);
+    }
+});
+
+run_button.addEventListener('click', () => {
+    running = true;
+    animate();
+});
+
+pause_button.addEventListener('click', () => {
+    running = false;
+});
+
 // run the SIR model
 model_sir();
 
@@ -150,6 +181,7 @@ model_sir();
 const sim_canvas = document.getElementById('simulation');
 const ctx = sim_canvas.getContext('2d');
 let moving_sim = false;
+let running = false;
 
 // define the dot object (for use in simulation)
 class Dot{
@@ -275,7 +307,7 @@ class Dot{
         }else{
             let spreadTime = timeScale / 100;
 
-            if(this.status === 'infected'){
+            if(this.status === 'infected' && this.color === 'red'){
                 const row = Math.floor(this.id / num);
                 const col = this.id % num;
 
@@ -332,39 +364,43 @@ class Dot{
 let dots = [];
 let count = 400;
 let num = Math.floor(Math.sqrt(count));
-for(let i = 0; i < count; i++){
-    if(moving_sim){
-        let x = Math.random() * (sim_canvas.width - 100) + 50;
-        let y = Math.random() * (sim_canvas.height - 100) + 50;
-        let vx = Math.random() * 10 - 5;
-        let vy = Math.random() * 10 - 5;
 
-        let status = 'susceptible';
-        if(Math.random() > n){
-            status = 'infected';
+function createDots(){
+    for(let i = 0; i < count; i++){
+        if(moving_sim){
+            let x = Math.random() * (sim_canvas.width - 100) + 50;
+            let y = Math.random() * (sim_canvas.height - 100) + 50;
+            let vx = Math.random() * 10 - 5;
+            let vy = Math.random() * 10 - 5;
+
+            let status = 'susceptible';
+            if(Math.random() > n){
+                status = 'infected';
+            }
+
+            dots.push(new Dot(i, x, y, vx, vy, status));
+        }else{
+            let spacing = sim_canvas.width / num;
+
+            let x = (i % num) * spacing + spacing / 2;
+            let y = Math.floor(i / num) * spacing + spacing / 2;
+
+            let status = 'susceptible';
+            if(Math.random() > n){
+                status = 'infected';
+            }else if(Math.random() > .85){
+                status = 'hidden';
+            };
+
+            dots.push(new Dot(i, x, y, 0, 0, status));
         }
-
-        dots.push(new Dot(i, x, y, vx, vy, status));
-    }else{
-        let spacing = sim_canvas.width / num;
-
-        let x = (i % num) * spacing + spacing / 2;
-        let y = Math.floor(i / num) * spacing + spacing / 2;
-
-        let status = 'susceptible';
-        if(Math.random() > n){
-            status = 'infected';
-        }else if(Math.random() > .85){
-            status = 'hidden';
-        };
-
-        dots.push(new Dot(i, x, y, 0, 0, status));
     }
 }
+createDots();
 
 // animate the simulation
 let lastTime = 0;
-function animate(timeStamp){
+function animate(timeStamp = 0){
     // deltaTime for normalization across refresh rates
     const deltaTime = timeStamp - lastTime;
     lastTime = timeStamp;
@@ -377,6 +413,8 @@ function animate(timeStamp){
         dots[i].draw(ctx);
     }
 
-    requestAnimationFrame(animate);
+    if(running){
+        requestAnimationFrame(animate);
+    }
 }
 animate(0);
